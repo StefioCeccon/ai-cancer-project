@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   LineChart,
   Line,
@@ -10,7 +11,8 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from "recharts";
-import { formatDateShort } from "@ai-cancer-project/shared";
+import { useLocale } from "next-intl";
+import { formatDateChart, formatDateShort } from "@ai-cancer-project/shared";
 
 interface MarkerDataPoint {
   date: string;
@@ -38,10 +40,21 @@ function toTimestamp(date: string): number {
 }
 
 export function MarkerChart({ markerName, unit, data, referenceMin, referenceMax }: MarkerChartProps) {
+  const locale = useLocale();
+  const [tapTooltip, setTapTooltip] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: none)");
+    const sync = () => setTapTooltip(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   const chartData = [...data]
     .map((d) => ({
       t: toTimestamp(d.date),
-      dateLabel: formatDateShort(d.date),
+      dateLabel: formatDateChart(d.date, locale),
       value: d.value,
     }))
     .filter((d) => d.t > 0)
@@ -92,6 +105,7 @@ export function MarkerChart({ markerName, unit, data, referenceMin, referenceMax
             stroke="#94a3b8"
           />
           <Tooltip
+            trigger={tapTooltip ? "click" : "hover"}
             contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}
             labelFormatter={(_label, payload) =>
               (payload?.[0]?.payload as { dateLabel?: string } | undefined)?.dateLabel ?? ""
@@ -119,8 +133,8 @@ export function MarkerChart({ markerName, unit, data, referenceMin, referenceMax
             dataKey="value"
             stroke="#3b82f6"
             strokeWidth={2}
-            dot={{ r: 4, fill: "#3b82f6" }}
-            activeDot={{ r: 6 }}
+            dot={{ r: 5, fill: "#3b82f6" }}
+            activeDot={{ r: 7 }}
           />
         </LineChart>
       </ResponsiveContainer>

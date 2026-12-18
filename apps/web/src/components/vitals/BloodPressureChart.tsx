@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   LineChart,
   Line,
@@ -10,7 +11,8 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import { formatDateShort } from "@ai-cancer-project/shared";
+import { useLocale } from "next-intl";
+import { formatDateChart, formatDateShort } from "@ai-cancer-project/shared";
 
 interface BpPoint {
   date: string;
@@ -26,10 +28,21 @@ function toTimestamp(date: string): number {
 }
 
 export function BloodPressureChart({ data }: { data: BpPoint[] }) {
+  const locale = useLocale();
+  const [tapTooltip, setTapTooltip] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: none)");
+    const sync = () => setTapTooltip(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   const chartData = [...data]
     .map((d) => ({
       t: toTimestamp(d.date),
-      dateLabel: formatDateShort(d.date),
+      dateLabel: formatDateChart(d.date, locale),
       systolic: d.systolic,
       diastolic: d.diastolic,
     }))
@@ -73,6 +86,7 @@ export function BloodPressureChart({ data }: { data: BpPoint[] }) {
             stroke="#94a3b8"
           />
           <Tooltip
+            trigger={tapTooltip ? "click" : "hover"}
             contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}
             labelFormatter={(_l, payload) =>
               (payload?.[0]?.payload as { dateLabel?: string } | undefined)?.dateLabel ?? ""
